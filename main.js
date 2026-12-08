@@ -143,6 +143,7 @@ function startMedia() {
   const exe = app.isPackaged ? path.join(process.resourcesPath, 'media', 'media-helper.exe') : path.join(__dirname, 'bin', 'media', 'media-helper.exe');
   if (!fs.existsSync(exe)) { console.error('media-helper introuvable : lance build-media.cmd'); return; }
   mediaProc = spawn(exe, [], { windowsHide: true });
+  mediaProc.stderr.on('data', (d) => { if (process.env.LT_DEBUG) console.log('[musique]', String(d).trim()); }); // toujours lire, sinon le tuyau se remplit
   let buf = '';
   mediaProc.stdout.on('data', (d) => {
     buf += d.toString('utf8');

@@ -29,6 +29,7 @@
   .time .m-progress { flex: 1; position: relative; height: 4px; border-radius: 2px; background: rgba(127,127,127,.35); }
   .time .m-progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: inherit;
     background: var(--accent); box-shadow: 0 0 6px var(--accent); transition: width .5s linear; }
+  .time .m-progress::before { content: ""; position: absolute; inset: -8px 0; }
   .can-seek .time .m-progress { cursor: pointer; }
   .can-seek .time .m-progress:hover { height: 6px; }
   #card:not(.has-time) .time { visibility: hidden; }

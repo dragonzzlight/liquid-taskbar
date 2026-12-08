@@ -63,7 +63,8 @@ body { --icon: 28px; }
 #main.dock-target::after { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 22px var(--accent), 0 0 18px var(--accent); }
 #main.dock-target { transform-origin: center; animation: dockPulse 1s ease-in-out infinite alternate; }
 @keyframes dockPulse { to { filter: brightness(1.15); } }
-.m-progress { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(127,127,127,.3); overflow: hidden; display: none; }
+.m-progress { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(127,127,127,.3); display: none; }
+.m-progress::before { content: ""; position: absolute; inset: -7px 0; } /* zone de clic plus haute que la barre */
 .has-time .m-progress { display: block; }
 .m-progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: inherit;
   background: var(--accent); box-shadow: 0 0 6px var(--accent); transition: width .5s linear; }

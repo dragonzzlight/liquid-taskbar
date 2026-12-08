@@ -115,6 +115,13 @@ async Task Emit()
     finally { gate.Release(); }
 }
 
+void MediaKey(string c)
+{
+    byte vk = c == "next" ? (byte)0xB0 : c == "prev" ? (byte)0xB1 : (byte)0xB3;
+    Native.keybd_event(vk, 0, 1, UIntPtr.Zero);       // KEYEVENTF_EXTENDEDKEY
+    Native.keybd_event(vk, 0, 1 | 2, UIntPtr.Zero);   // + KEYUP
+}
+
 void Hook(GlobalSystemMediaTransportControlsSession s)
 {
     if (s == null || !hooked.Add(s.SourceAppUserModelId)) return;
@@ -173,19 +180,47 @@ while ((line = Console.ReadLine()) != null)
         if (parts[0] == "vol" && parts.Length > 1 && float.TryParse(parts[1], System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var lv)) { Volume.Set(lv); await EmitVolume(); continue; }
         if (parts[0] == "mute") { Volume.ToggleMute(); await EmitVolume(); continue; }
-        var s = Current();
-        if (s == null) continue;
-        switch (parts[0])
+        // Commandes exécutées sur un thread neuf, avec des objets WinRT créés sur ce même thread
+        // (sinon Windows répond RPC_E_WRONG_THREAD et rien ne se passe)
+        var wantId = Current()?.SourceAppUserModelId;
+        var cmdName = parts[0]; var arg = parts.Length > 1 ? parts[1] : null;
+        await Task.Run(async () =>
         {
-            case "play": await s.TryTogglePlayPauseAsync(); break;
-            case "next": await s.TrySkipNextAsync(); break;
-            case "prev": await s.TrySkipPreviousAsync(); break;
-            case "seek":
-                if (parts.Length > 1 && double.TryParse(parts[1], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out var sec))
-                    await s.TryChangePlaybackPositionAsync((long)(sec * 10_000_000));
-                break;
-        }
+            var m2 = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            var s = (wantId == null ? null : m2.GetSessions().FirstOrDefault(x => x.SourceAppUserModelId == wantId)) ?? m2.GetCurrentSession();
+            if (s == null) { Console.Error.WriteLine("aucune session"); if (cmdName is "play" or "next" or "prev") MediaKey(cmdName); return; }
+            bool ok = false;
+            switch (cmdName)
+            {
+                case "play":
+                {
+                    // Certaines applis (Chrome, Spotify web…) refusent « basculer » mais acceptent Lecture / Pause
+                    var pb = s.GetPlaybackInfo();
+                    bool playing = pb != null && pb.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                    ok = playing ? await s.TryPauseAsync() : await s.TryPlayAsync();
+                    if (!ok) ok = await s.TryTogglePlayPauseAsync();
+                    break;
+                }
+                case "next": ok = await s.TrySkipNextAsync(); break;
+                case "prev": ok = await s.TrySkipPreviousAsync(); break;
+                case "seek":
+                    if (arg != null && double.TryParse(arg, System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out var sec))
+                        ok = await s.TryChangePlaybackPositionAsync((long)(sec * 10_000_000));
+                    break;
+            }
+            Console.Error.WriteLine($"{cmdName} -> {ok}");
+            // dernier recours : les touches multimédia du clavier (marchent avec presque toutes les applis)
+            if (!ok && cmdName is "play" or "next" or "prev") MediaKey(cmdName);
+        });
+        await Task.Delay(250); await Emit();
     }
-    catch { }
+    catch (Exception ex) { Console.Error.WriteLine("erreur " + line + " : " + ex.GetType().Name + " 0x" + ex.HResult.ToString("X8") + " " + ex.Message + " @ " + ex.StackTrace?.Split((char)10)[0]); }
+}
+
+
+static partial class Native
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 }
