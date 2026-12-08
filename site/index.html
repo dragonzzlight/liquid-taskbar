@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Taskbar</title>
+<meta name="description" content="Une barre des tâches en verre pour Windows 11.">
+<meta property="og:title" content="Liquid Taskbar">
+<meta property="og:image" content="shot-bar.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="./"><img src="icon.png" alt="">Liquid Taskbar</a>
+  <a class="js-repo small-link" href="#" target="_blank" rel="noopener">GitHub</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Liquid Taskbar</h1>
+    <p>Une barre des tâches en verre pour Windows 11.<br>Transparente, avec ta musique et un menu Démarrer refait.</p>
+    <div class="actions">
+      <a class="btn dl js-download" href="#">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Télécharger <span class="js-size"></span>
+      </a>
+      <a class="btn gh js-repo" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="mark"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        Voir sur GitHub
+      </a>
+    </div>
+    <p class="note js-meta">Windows 11 · gratuit</p>
+  </section>
+
+  <figure class="bar-shot">
+    <img src="shot-bar.png" alt="La barre en bas de l'écran">
+  </figure>
+
+  <section class="gallery">
+    <figure class="g-start">
+      <img src="shot-start.png" alt="Le menu Démarrer" loading="lazy">
+      <figcaption>Le menu Démarrer. Tape pour chercher une appli, un fichier ou sur le web.</figcaption>
+    </figure>
+    <div class="g-side">
+      <figure>
+        <img src="shot-player.png" alt="Le lecteur de musique détaché" loading="lazy">
+        <figcaption>Glisse la musique hors de la barre et elle devient un petit lecteur.</figcaption>
+      </figure>
+      <figure>
+        <img src="shot-calendar.png" alt="Le calendrier" loading="lazy">
+        <figcaption>Clique sur l'heure pour le calendrier.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="install">
+    <h2>Installer</h2>
+    <p>Lance <code>Liquid-Taskbar-Setup.exe</code>. Windows peut dire qu'il a « protégé ton ordinateur » parce que l'appli n'est pas signée :
+      clique sur <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>.</p>
+    <p>Pour retrouver la barre d'origine : menu Démarrer → <b>Restaurer la barre Windows</b>, ou désinstalle l'appli.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Liquid Taskbar</span>
+  <a class="js-releases" href="#" target="_blank" rel="noopener">Anciennes versions</a>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

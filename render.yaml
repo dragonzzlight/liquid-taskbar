@@ -1,0 +1,12 @@
+# Site de téléchargement (dossier site/) publié comme site statique sur Render.
+# Sur render.com : New → Blueprint → choisis ce dépôt. Render lit ce fichier tout seul.
+services:
+  - type: web
+    name: liquid-taskbar
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./site
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=600

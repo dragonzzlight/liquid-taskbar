@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Animation — Liquid Taskbar</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; pointer-events: none; }
+  /* carte de verre qui jaillit de l'icône */
+  .fx { position: absolute; box-sizing: border-box; overflow: hidden; will-change: left, top, width, height, opacity;
+    background:
+      radial-gradient(120% 90% at 20% -10%, rgba(255,255,255,.55), rgba(255,255,255,0) 55%),
+      linear-gradient(180deg, rgba(235,242,255,.42), rgba(210,222,245,.30));
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 0 40px rgba(255,255,255,.25),
+      0 24px 60px rgba(0,0,0,.28); }
+  .fx img { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,.3)); }
+  /* reflet qui balaie la carte */
+  .fx::after { content: ""; position: absolute; inset: -50% auto -50% -60%; width: 40%; transform: rotate(18deg);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: sweep .7s ease-out forwards; }
+  @keyframes sweep { to { left: 130%; } }
+</style>
+</head>
+<body>
+<script src="fx.js"></script>
+</body>
+</html>

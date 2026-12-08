@@ -1,0 +1,67 @@
+/* =====================================================================
+   VERRE + THÈMES (partagé par la barre et le lecteur)
+   Pour créer ton propre thème : copie un bloc body[data-theme="..."],
+   change les couleurs, et ajoute-le dans THEMES (glass.js).
+   ===================================================================== */
+:root, body {
+  --tint: rgba(255,255,255,.015);
+  --sheen: .16;              /* intensité du reflet en haut à gauche */
+  --rim: .75;                /* liseré lumineux */
+  --fg: #fff;
+  --fg-dim: rgba(255,255,255,.75);
+  --accent: #5ab8ff;
+  --hover: rgba(255,255,255,.22);
+  --txt-shadow: 0 1px 2px rgba(0,0,0,.35);
+  --fallback: rgba(40,40,50,.45); /* si la capture d'écran n'est pas dispo */
+}
+body.light[data-theme="auto"] { --tint: rgba(255,255,255,.06); --sheen: .25; --fg: #111; --fg-dim: rgba(0,0,0,.6);
+  --txt-shadow: 0 1px 1px rgba(255,255,255,.4); --hover: rgba(255,255,255,.4); --accent: #0a74da; }
+
+body[data-theme="clair"]   { --tint: rgba(255,255,255,.10); --sheen: .28; --fg: #111; --fg-dim: rgba(0,0,0,.6);
+  --txt-shadow: 0 1px 1px rgba(255,255,255,.45); --hover: rgba(255,255,255,.45); --accent: #0a74da; --fallback: rgba(240,240,245,.7); }
+body[data-theme="sombre"]  { --tint: rgba(12,12,22,.22); --sheen: .12; --fallback: rgba(20,20,28,.7); }
+body[data-theme="cristal"] { --tint: rgba(255,255,255,0); --sheen: .1; --rim: .95; }
+
+/* --- Mats : verre dépoli très flouté + teinte forte --- */
+body[data-kind="matte"] { --sheen: .16; --rim: .35; }
+body[data-theme="mat-graphite"] { --tint: rgba(34,36,42,.66); --accent: #8ab4ff; --fallback: rgb(40,42,48); }
+body[data-theme="mat-creme"]    { --tint: rgba(242,234,218,.72); --fg: #2b2620; --fg-dim: rgba(43,38,32,.65); --accent: #b8742a;
+  --txt-shadow: none; --hover: rgba(255,255,255,.5); --fallback: rgb(238,230,214); }
+body[data-theme="mat-ocean"]    { --tint: rgba(18,72,112,.60); --accent: #6fd6ff; --fallback: rgb(22,74,112); }
+body[data-theme="mat-rose"]     { --tint: rgba(214,112,150,.58); --accent: #ffe1ec; --fallback: rgb(210,115,150); }
+body[data-theme="mat-menthe"]   { --tint: rgba(150,220,196,.62); --fg: #10322a; --fg-dim: rgba(16,50,42,.65); --accent: #0b7a5c;
+  --txt-shadow: none; --hover: rgba(255,255,255,.45); --fallback: rgb(150,215,192); }
+body[data-theme="mat-lavande"]  { --tint: rgba(146,128,222,.58); --accent: #f1ecff; --fallback: rgb(146,128,215); }
+body[data-theme="mat-sunset"]   { --tint: linear-gradient(100deg, rgba(255,128,84,.62), rgba(232,72,140,.62)); --accent: #fff3c4; --fallback: rgb(240,100,110); }
+
+/* ---------------- Verre ---------------- */
+.glass { position: relative; overflow: hidden; color: var(--fg); isolation: isolate;
+  background: var(--fallback);
+  box-shadow: 0 8px 24px rgba(0,0,0,.14), 0 1px 4px rgba(0,0,0,.10); }
+body.live .glass { background: transparent; }
+.glass > canvas.refract { position: absolute; z-index: 0; pointer-events: none; }
+.glass::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(120% 140% at 18% -30%, rgba(255,255,255,var(--sheen)), rgba(255,255,255,0) 55%),
+    radial-gradient(90% 120% at 90% 140%, rgba(255,255,255,calc(var(--sheen) * .45)), rgba(255,255,255,0) 60%),
+    linear-gradient(rgba(255,255,255,calc(var(--frost, .3) * .22)), rgba(255,255,255,calc(var(--frost, .3) * .22))),
+    var(--tint); }
+.glass::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0.5px rgba(255,255,255,var(--rim)), inset 0 -1px 0.5px rgba(255,255,255,calc(var(--rim) * .38)),
+    inset 1px 0 0.5px rgba(255,255,255,calc(var(--rim) * .33)), inset -1px 0 0.5px rgba(255,255,255,calc(var(--rim) * .33)),
+    inset 0 0 0 0.5px rgba(255,255,255,calc(var(--rim) * .33)), inset 0 0 10px rgba(255,255,255,.04); }
+.glass > .content { position: relative; z-index: 2; text-shadow: var(--txt-shadow); }
+
+/* ---------------- Boutons média (barre + lecteur) ---------------- */
+.mbtn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--fg);
+  transition: background .2s, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.mbtn:hover { background: var(--hover); }
+.mbtn:active { transform: scale(.85); }
+.mbtn:disabled { opacity: .35; pointer-events: none; }
+.mbtn svg { width: 16px; height: 16px; fill: currentColor; filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
+.mbtn.play svg { width: 18px; height: 18px; }
+.marquee { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.marquee > span { display: inline-block; }
+.marquee.scroll > span { animation: marquee var(--dur, 10s) linear infinite; padding-right: 40px; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--dist)); } }
+

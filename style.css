@@ -1,0 +1,161 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: none; outline: none; cursor: default; }
+body { --icon: 28px; }
+
+#bar { position: absolute; left: 0; right: 0; bottom: 6px; height: 54px;
+  display: flex; justify-content: center; align-items: center; }
+
+.pill { height: 54px; border-radius: 999px; }
+.pill > .content { height: 100%; display: flex; align-items: center; padding: 0 7px; gap: 2px; }
+#main { margin: 0 auto; flex: none; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
+#main > .content { overflow: hidden; }
+#tray { position: absolute; right: 10px; }
+
+/* ---------------- Éléments ---------------- */
+.item { position: relative; width: calc(var(--icon) + 16px); height: 44px; border-radius: 15px; display: grid; place-items: center;
+  transition: transform .35s cubic-bezier(.3,1.6,.5,1), background .2s; }
+.item::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.12));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 .5px rgba(255,255,255,.3), 0 2px 8px rgba(0,0,0,.12);
+  transition: opacity .2s; }
+/* survol : c'est la lentille liquide (anim.js) qui se déplace ; grossissement façon dock via --mag */
+.item { transform: translateY(calc(var(--mag, 0) * -3px)) scale(calc(1 + var(--mag, 0) * .16));
+  transition: transform .2s cubic-bezier(.2,.9,.3,1.2), background .2s; }
+.item:active { transform: scale(.86); transition-duration: .08s; }
+.item img, .item svg { position: relative; width: var(--icon); height: var(--icon); object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.item.start svg { width: calc(var(--icon) - 4px); height: calc(var(--icon) - 4px); }
+.item.start #startImg { width: calc(var(--icon) + 4px); height: calc(var(--icon) + 4px); border-radius: 9px; object-fit: cover; }
+.item .dot { position: absolute; bottom: 2px; left: 50%; width: 6px; height: 3px; border-radius: 3px; transform: translateX(-50%);
+  background: var(--fg-dim); transition: width .3s cubic-bezier(.3,1.6,.5,1), background .2s; box-shadow: 0 0 4px rgba(255,255,255,.4); }
+.item.active::before { opacity: .85; }
+.item.active .dot { width: 16px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.item.enter { animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.search { height: 38px; padding: 0 18px 0 14px; margin: 0 4px; border-radius: 999px; display: flex; align-items: center; gap: 9px;
+  color: var(--fg-dim); font-size: 13.5px; position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.25), inset 0 -6px 12px rgba(0,0,0,.05);
+  transition: transform .3s cubic-bezier(.3,1.6,.5,1), background .2s; }
+.search:hover { background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.1)); transform: scale(1.03); }
+.search:active { transform: scale(.95); }
+
+.sep { width: 1px; height: 26px; margin: 0 5px; background: linear-gradient(transparent, rgba(255,255,255,.45), transparent); }
+#apps { display: flex; gap: 2px; align-items: center; min-width: 0; flex-shrink: 1; overflow: hidden; }
+
+/* ---------------- Widget musique ---------------- */
+.media-widget { display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 4px 0 5px; border-radius: 999px;
+  animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
+.media-widget .m-thumb { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.3); transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
+.media-widget:not(.playing) .m-thumb { transform: scale(.88); filter: saturate(.6); }
+.media-widget .m-text { width: 150px; margin: 0 6px 0 8px; line-height: 1.25; }
+.media-widget .m-title { font-size: 12.5px; font-weight: 600; }
+.media-widget .m-artist { font-size: 11.5px; color: var(--fg-dim); }
+.media-widget .detach svg { width: 14px; height: 14px; fill: none; }
+.media-widget .m-thumb, .media-widget .m-title { cursor: pointer; }
+.media-widget { touch-action: none; }
+.media-widget.dragging { opacity: .35; transform: scale(.94); transition: .25s; }
+#main.dock-target::after { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 22px var(--accent), 0 0 18px var(--accent); }
+#main.dock-target { transform-origin: center; animation: dockPulse 1s ease-in-out infinite alternate; }
+@keyframes dockPulse { to { filter: brightness(1.15); } }
+.m-progress { position: relative; height: 3px; margin-top: 3px; border-radius: 2px; background: rgba(127,127,127,.3); overflow: hidden; display: none; }
+.has-time .m-progress { display: block; }
+.m-progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: inherit;
+  background: var(--accent); box-shadow: 0 0 6px var(--accent); transition: width .5s linear; }
+.can-seek .m-progress { cursor: pointer; }
+.can-seek .m-progress:hover { transform: scaleY(1.7); }
+#startLogo { display: grid; place-items: center; }
+#startLogo svg { filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+
+/* ---------------- Zone de droite ---------------- */
+.tray-btn { height: 42px; padding: 0 11px; border-radius: 999px; display: flex; align-items: center; gap: 9px; font-size: 12.5px;
+  position: relative; transition: background .2s, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.tray-btn:hover { background: var(--hover); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+.tray-btn:active { transform: scale(.93); }
+.tray-btn svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); }
+.tray-btn.gear { padding: 0 10px; }
+.tray-btn.gear svg { transition: transform .6s cubic-bezier(.3,1.4,.5,1); }
+.tray-btn.gear:hover svg { transform: rotate(90deg); }
+.clock { flex-direction: column; gap: 0; align-items: flex-end; justify-content: center; line-height: 1.25; padding: 0 14px; }
+#time { font-weight: 600; font-size: 13px; }
+#date { font-size: 11.5px; color: var(--fg-dim); }
+.desktop { width: 8px; height: 26px; margin-left: 4px; border-radius: 4px; }
+.desktop:hover { background: var(--hover); }
+
+/* ---------------- Info-bulle ---------------- */
+#tooltip { position: absolute; bottom: 72px; padding: 6px 12px; border-radius: 12px; font-size: 12.5px; color: #fff;
+  max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  background: rgba(30,30,40,.72); text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 .5px rgba(255,255,255,.25), 0 6px 18px rgba(0,0,0,.25);
+  opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .18s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+#tooltip.show { opacity: 1; transform: none; }
+
+/* =====================================================================
+   ANIMATIONS LIQUIDES (anim.js)
+   ===================================================================== */
+.lens { position: absolute; left: 0; top: 5px; width: 0; height: 44px; border-radius: 15px; pointer-events: none; opacity: 0;
+  transform-origin: center; will-change: transform, width;
+  background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.1));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 1px rgba(255,255,255,.25), inset 0 0 0 .5px rgba(255,255,255,.35),
+    0 4px 14px rgba(0,0,0,.14); }
+body.light .lens, body[data-theme="clair"] .lens { background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.35)); }
+.tray-btn:hover { background: transparent; box-shadow: none; } /* la lentille fait le survol */
+.search:hover { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); }
+
+/* reflet de lumière qui suit la souris sur le verre */
+.shine { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(160px 90px at var(--mx, 50%) var(--my, 0), rgba(255,255,255,.28), rgba(255,255,255,0) 70%); }
+.pill.lit .shine { opacity: 1; }
+
+/* onde au clic */
+.item, .tray-btn, .search { overflow: hidden; }
+.ripple { position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.15) 45%, rgba(255,255,255,0) 70%);
+  animation: ripple .6s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes ripple { from { transform: scale(.1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* arrivée de la barre : les pilules « coulent » depuis le bas puis s'étirent */
+body.intro #main, body.intro #tray { animation: barIn 1.1s cubic-bezier(.3,1.25,.4,1) both; }
+body.intro #tray { animation-delay: .12s; }
+body.intro #apps .item { animation: pop .6s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes barIn {
+  0% { scale: .25 .5; translate: 0 70px; opacity: 0; filter: blur(8px); }
+  45% { scale: 1.06 .9; translate: 0 -4px; opacity: 1; filter: blur(0); }
+  70% { scale: .98 1.04; translate: 0 0; }
+  100% { scale: 1 1; translate: 0 0; }
+}
+/* le widget musique qui revient dans la barre « gonfle » comme une goutte */
+.media-widget { animation: blobIn .7s cubic-bezier(.3,1.5,.5,1); }
+@keyframes blobIn { 0% { scale: .3 .6; opacity: 0; filter: blur(6px); } 60% { scale: 1.08 .94; opacity: 1; filter: none; } 100% { scale: 1 1; } }
+.media-widget.dragging { opacity: .35; scale: .9; transition: .3s cubic-bezier(.3,1.5,.5,1); }
+
+/* =====================================================================
+   STYLE « ÉTENDU » : une bande de verre sur tout le bas de l'écran.
+   Les fenêtres agrandies s'arrêtent juste au-dessus (espace réservé).
+   ===================================================================== */
+#strip { display: none; }
+body.extended #bar { bottom: 0; height: 60px; }
+body.extended #strip { display: block; position: absolute; inset: 0; border-radius: 18px 18px 0 0;
+  box-shadow: 0 -2px 12px rgba(0,0,0,.06); }
+body.extended #strip::before { background:
+  linear-gradient(180deg, rgba(255,255,255,calc(var(--sheen) * .4)), rgba(255,255,255,0) 40%), var(--tint); }
+/* dans la bande, les pilules deviennent de simples zones (plus de double verre) */
+body.extended .pill { box-shadow: none; background: transparent !important; height: 52px; }
+body.extended .pill > canvas.refract, body.extended .pill::before { display: none; }
+body.extended .pill::after { box-shadow: none; }
+body.extended #tray { right: 6px; }
+body.extended #tooltip { bottom: 68px; }
+
+/* l'icône rebondit pendant que l'appli se lance */
+.item.launching img, .item.launching svg { animation: launchBounce .9s cubic-bezier(.3,0,.5,1) infinite; }
+@keyframes launchBounce { 0%, 100% { translate: 0 0; } 40% { translate: 0 -9px; scale: 1.06 .96; } 70% { translate: 0 0; scale: 1.04 .94; } }
+
+/* flèche des icônes cachées */
+.tray-btn.chevron { padding: 0 9px; }
+.tray-btn.chevron svg { transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+.tray-btn.chevron:hover svg { transform: translateY(-2px); }

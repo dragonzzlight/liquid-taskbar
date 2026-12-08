@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Panneau — Liquid Taskbar</title>
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="flyout.css">
+</head>
+<body>
+<div class="glass panel" id="panel">
+  <div class="content">
+
+    <!-- ================= DÉMARRER ================= -->
+    <section id="start" class="view" hidden>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="q" placeholder="Rechercher des applis, des fichiers, sur le web" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="sec-title"><span id="appsTitle">Toutes les applications</span><button class="chip" id="winSearch">Rechercher des fichiers ›</button></div>
+      <div class="search-actions" id="searchActions" hidden>
+        <button class="sact" id="webSearch"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span></span></button>
+        <button class="sact" id="fileSearch"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span></span></button>
+      </div>
+      <div class="apps" id="apps"><div class="empty">Chargement des applications…</div></div>
+      <div class="start-foot">
+        <div class="user"><span class="avatar" id="avatar">?</span><span id="userName"></span></div>
+        <div class="power">
+          <button class="pbtn" data-power="lock" data-label="Verrouiller"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
+          <button class="pbtn" data-power="sleep" data-label="Mettre en veille"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
+          <button class="pbtn" data-power="restart" data-label="Redémarrer" data-confirm="1"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
+          <button class="pbtn danger" data-power="shutdown" data-label="Arrêter" data-confirm="1"><svg viewBox="0 0 24 24"><path d="M12 3v8M7 5.8a8 8 0 1 0 10 0"/></svg></button>
+        </div>
+      </div>
+      <div class="hint" id="powerHint"></div>
+    </section>
+
+    <!-- ================= RÉGLAGES RAPIDES ================= -->
+    <section id="quick" class="view" hidden>
+      <div id="quickMain">
+        <div class="tiles">
+          <button class="tile wide" id="tWifi">
+            <span class="ti"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.4" class="fill"/></svg></span>
+            <span class="tt"><b>Wi-Fi</b><small id="wifiName">…</small></span><span class="chev">›</span>
+          </button>
+          <button class="tile" data-open="ms-settings:bluetooth"><span class="ti"><svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="tt"><b>Bluetooth</b></span></button>
+          <button class="tile" data-open="ms-settings:network-airplanemode"><span class="ti"><svg viewBox="0 0 24 24"><path d="M10.5 3.5c0-1 .7-1.5 1.5-1.5s1.5.5 1.5 1.5V9l8 4.5v2l-8-2.5v5l2.5 2v1.5L12 20.5 8 21.5V20l2.5-2v-5l-8 2.5v-2l8-4.5z"/></svg></span><span class="tt"><b>Mode avion</b></span></button>
+          <button class="tile" data-open="ms-settings:batterysaver"><span class="ti"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3M9.5 9l-2 3.5h4l-2 3.5"/></svg></span><span class="tt"><b>Économie</b><small>d'énergie</small></span></button>
+          <button class="tile" data-open="ms-settings:nightlight"><span class="ti"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span><span class="tt"><b>Éclairage</b><small>nocturne</small></span></button>
+          <button class="tile" data-open="ms-settings:project"><span class="ti"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span class="tt"><b>Projeter</b></span></button>
+        </div>
+
+        <div class="slider-row">
+          <button class="sbtn" id="muteBtn" title="Couper le son"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" class="fill"/><path id="volWaves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="volMuted" d="M16 9l5 6M21 9l-5 6" hidden/></svg></button>
+          <input type="range" class="glass-range" id="vol" min="0" max="100">
+          <span class="sval" id="volVal"></span>
+        </div>
+        <div class="slider-row" id="brightRow" hidden>
+          <span class="sbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" class="fill"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></span>
+          <input type="range" class="glass-range" id="bright" min="0" max="100">
+          <span class="sval" id="brightVal"></span>
+        </div>
+
+        <div class="quick-foot">
+          <span id="batt"></span>
+          <span class="grow"></span>
+          <button class="chip" data-keys="win+a" title="Ouvrir les réglages rapides de Windows">Windows</button>
+          <button class="ibtn" data-open="ms-settings:" title="Paramètres Windows"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.4h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z"/></svg></button>
+        </div>
+      </div>
+
+      <!-- liste des réseaux -->
+      <div id="wifiView" hidden>
+        <div class="sub-head"><button class="ibtn" id="wifiBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>Wi-Fi</b><span class="grow"></span><button class="ibtn" id="wifiRefresh" title="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
+        <div class="nets" id="nets"></div>
+        <div class="quick-foot"><span class="grow"></span><button class="chip" data-open="ms-settings:network-wifi">Plus de paramètres Wi-Fi ›</button></div>
+      </div>
+    </section>
+
+    <!-- ================= APPLIS EN ARRIÈRE-PLAN (^) ================= -->
+    <section id="tray" class="view" hidden>
+      <div class="sub-head"><b>En arrière-plan</b><span class="grow"></span><button class="ibtn" id="trayRefresh" title="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
+      <div class="tray-grid" id="trayGrid"><div class="empty">Chargement…</div></div>
+      <div class="hint left" id="trayHint">Clic : ouvrir · clic droit : emplacement</div>
+    </section>
+
+    <!-- ================= EXÉCUTER (Win+R) ================= -->
+    <section id="run" class="view" hidden>
+      <div class="run-head">
+        <span class="run-ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></span>
+        <div><b>Exécuter</b><small>Programme, dossier, document ou site web</small></div>
+      </div>
+      <div class="search-box run-box">
+        <input id="runInput" list="runHist" placeholder="ex. notepad, %temp%, https://…" autocomplete="off" spellcheck="false">
+        <datalist id="runHist"></datalist>
+      </div>
+      <div class="run-err" id="runErr"></div>
+      <div class="run-foot">
+        <label class="check"><input type="checkbox" id="runAdmin"><i></i>Administrateur</label>
+        <span class="grow"></span>
+        <button class="chip" id="runBrowse">Parcourir…</button>
+        <button class="chip primary" id="runOk">Ouvrir</button>
+      </div>
+    </section>
+
+    <!-- ================= MENU Win+X ================= -->
+    <section id="winx" class="view" hidden>
+      <div class="menu" id="winxMenu">
+        <button data-run="ms-settings:appsfeatures">Applications installées</button>
+        <button data-run="ms-settings:powersleep">Options d'alimentation</button>
+        <button data-run="eventvwr.msc">Observateur d'événements</button>
+        <button data-run="ms-settings:about">Système</button>
+        <button data-run="devmgmt.msc">Gestionnaire de périphériques</button>
+        <button data-run="ms-settings:network">Connexions réseau</button>
+        <button data-run="diskmgmt.msc">Gestion des disques</button>
+        <button data-run="compmgmt.msc">Gestion de l'ordinateur</button>
+        <hr>
+        <button data-run="wt" data-alt="powershell">Terminal</button>
+        <button data-run="wt" data-alt="powershell" data-admin="1">Terminal (admin)</button>
+        <hr>
+        <button data-run="taskmgr">Gestionnaire des tâches</button>
+        <button data-run="ms-settings:">Paramètres</button>
+        <button data-run="explorer">Explorateur de fichiers</button>
+        <button data-panel="search">Rechercher</button>
+        <button data-panel="run">Exécuter</button>
+        <hr>
+        <button class="has-sub" id="powerSub">Arrêter ou se déconnecter <span>›</span></button>
+        <div class="sub" id="powerItems" hidden>
+          <button data-pw="signout">Se déconnecter</button>
+          <button data-pw="sleep">Mettre en veille</button>
+          <button data-pw="shutdown" data-confirm="1">Arrêter</button>
+          <button data-pw="restart" data-confirm="1">Redémarrer</button>
+        </div>
+        <button data-keys="win+d">Bureau</button>
+      </div>
+    </section>
+
+    <!-- ================= CALENDRIER ================= -->
+    <section id="calendar" class="view" hidden>
+      <div class="big-time" id="bigTime">--:--</div>
+      <div class="big-date" id="bigDate"></div>
+      <div class="cal-head"><b id="calMonth"></b><span class="grow"></span>
+        <button class="ibtn" id="calPrev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="ibtn" id="calToday" title="Aujourd'hui"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" class="fill"/></svg></button>
+        <button class="ibtn" id="calNext"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="quick-foot">
+        <button class="chip" data-keys="win+n">Notifications</button>
+        <span class="grow"></span>
+        <button class="chip" data-open="ms-settings:dateandtime">Date et heure ›</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+<script src="glass.js"></script>
+<script src="logos.js"></script>
+<script src="flyout.js"></script>
+</body>
+</html>

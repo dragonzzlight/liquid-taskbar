@@ -1,0 +1,73 @@
+{
+  "name": "liquid-taskbar",
+  "version": "1.0.2",
+  "description": "Barre des tâches Windows custom style Liquid Glass",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Liquid Taskbar",
+  "build": {
+    "appId": "com.liquidtaskbar.app",
+    "productName": "Liquid Taskbar",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "*.css",
+      "tray.ps1",
+      "package.json",
+      "!build-media.cmd"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/media",
+        "to": "media",
+        "filter": [
+          "**/*",
+          "!*.pdb"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Liquid Taskbar",
+      "runAfterFinish": true,
+      "include": "build/installer.nsh",
+      "language": "1036",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Liquid-Taskbar-Setup.${ext}"
+    }
+  }
+}
