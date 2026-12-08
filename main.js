@@ -209,8 +209,10 @@ function hwndOf(w) { return Number(w.getNativeWindowHandle().readBigUInt64LE(0))
 // Exclut la fenêtre de la capture d'écran → on capture ce qu'il y a DERRIÈRE (vrai verre).
 // Windows remet parfois ce réglage à zéro (affichage, déplacement…) : on le vérifie en continu,
 // sinon la fenêtre se capture elle-même et les couleurs partent en boucle (effet « fluo »).
+// Mode tournage (LT_REC=1) : fenêtres visibles dans les enregistrements d'écran, verre posé sur le fond d'écran.
+const REC = !!process.env.LT_REC;
 function ensureExcluded(w) {
-  if (!w || w.isDestroyed()) return;
+  if (REC || !w || w.isDestroyed()) return;
   const h = hwndOf(w);
   if (w32.captureAffinity(h) !== 0x11) w32.excludeFromCapture(h);
 }
@@ -462,6 +464,31 @@ function toggleFlyout(panel) {
   ensureExcluded(flyoutWin);
 }
 
+/* ---------------- Menus clic droit en verre ----------------
+   Les menus natifs de Windows s'affichent mal sur une fenêtre qui ne prend jamais le focus (la barre) :
+   on les dessine dans le panneau en verre, au-dessus de la barre, près de la souris. */
+let ctxActions = [];
+function showMenu(items, anchorX) {
+  if (!flyoutWin || flyoutWin.isDestroyed()) createFlyout();
+  ctxActions = [];
+  const view = items.map((it) => it.type === 'separator' ? { sep: true } : {
+    label: it.label, checked: !!it.checked, danger: !!it.danger,
+    head: it.enabled === false || !it.click,
+    idx: it.enabled !== false && it.click ? ctxActions.push(it.click) - 1 : -1,
+  });
+  while (view.length && view[view.length - 1].sep) view.pop();
+  const W = 290, H = Math.min(560, 20 + view.reduce((h, v) => h + (v.sep ? 9 : 34), 0));
+  const d = display.bounds, barTop = d.y + d.height - 66;
+  const cx = anchorX ?? screen.getCursorScreenPoint().x;
+  flyoutPanel = 'ctx';
+  flyoutWin.setBounds({ x: Math.round(Math.max(d.x + 6, Math.min(cx - 30, d.x + d.width - W - 6))), y: barTop - H - 8 + 16, width: W, height: H });
+  flyoutWin.webContents.send('ctx-items', view);
+  flyoutWin.webContents.send('panel', 'ctx');
+  flyoutWin.show(); flyoutWin.focus();
+  ensureExcluded(flyoutWin);
+}
+ipcMain.on('ctx-pick', (_e, i) => { const f = ctxActions[i]; hideFlyout(); if (f) setTimeout(f, 30); });
+
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
@@ -478,6 +505,7 @@ function openSettings() {
 // Capture du moniteur principal pour l'effet de réfraction
 function setupCapture() {
   session.defaultSession.setDisplayMediaRequestHandler(async (_req, cb) => {
+    if (REC) { try { cb({}); } catch {} return; }
     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
     const src = sources.find((s) => s.display_id === String(display.id)) || sources[0];
     cb({ video: src });
@@ -583,6 +611,13 @@ ipcMain.handle('sys', async (_e, cmd, arg) => {
     case 'tray-refresh': return refreshTray();
     case 'tray-open': hideFlyout(); return sys.openTrayApp(shell, arg);
     case 'tray-folder': hideFlyout(); return shell.showItemInFolder(arg);
+    case 'tray-menu': return showMenu([
+      { label: arg.name, enabled: false }, { type: 'separator' },
+      { label: 'Ouvrir', click: () => sys.openTrayApp(shell, arg.exe) },
+      { label: "Ouvrir l'emplacement du fichier", click: () => shell.showItemInFolder(arg.exe) },
+      { type: 'separator' },
+      { label: "Quitter l'appli", danger: true, click: () => { try { process.kill(arg.pid); } catch {} trayCache = trayCache.filter((t) => t.pid !== arg.pid); } },
+    ], trayX);
     case 'run-history': return settings.runHistory || [];
     case 'run': {
       const r = await sys.runCommand(arg.text, arg.admin);
@@ -632,12 +667,11 @@ ipcMain.on('menu-media', (e) => {
     items.push({ type: 'separator' });
     if (m.active) items.push({ label: 'Ouvrir ' + sourceName(m.app), click: () => focusMediaApp() });
   }
-  items.push({ label: 'Lancer un service', submenu: serviceItems() });
-  Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(e.sender) });
+  items.push({ label: 'Lancer un service', enabled: false }, ...serviceItems());
+  showMenu(items);
 });
 ipcMain.on('menu-services', (e) => {
-  Menu.buildFromTemplate([{ label: 'Lancer la musique', enabled: false }, { type: 'separator' }, ...serviceItems()])
-    .popup({ window: BrowserWindow.fromWebContents(e.sender) });
+  showMenu([{ label: 'Lancer la musique', enabled: false }, { type: 'separator' }, ...serviceItems()]);
 });
 ipcMain.on('set-settings', (_e, patch) => updateSettings(patch));
 ipcMain.on('open-settings', () => openSettings());
@@ -680,7 +714,7 @@ ipcMain.on('uninstall', async (e) => {
 });
 
 ipcMain.on('menu-bar', () => {
-  Menu.buildFromTemplate([
+  showMenu([
     { label: 'Paramètres de Liquid Taskbar…', click: openSettings },
     { type: 'separator' },
     { label: 'Gestionnaire des tâches', click: () => shell.openPath('taskmgr.exe') },
@@ -688,7 +722,7 @@ ipcMain.on('menu-bar', () => {
     { type: 'separator' },
     { label: 'Recharger', click: () => allWindows().forEach((w) => w.reload()) },
     { label: 'Quitter Liquid Taskbar', click: () => app.quit() },
-  ]).popup({ window: win });
+  ]);
 });
 
 ipcMain.on('menu-app', (_e, { name, launch, hwnds }) => {
@@ -698,14 +732,25 @@ ipcMain.on('menu-app', (_e, { name, launch, hwnds }) => {
     label: hwnds.length > 1 ? 'Fermer toutes les fenêtres' : 'Fermer la fenêtre',
     click: () => hwnds.forEach((h) => w32.closeWindow(h)),
   });
-  Menu.buildFromTemplate(items).popup({ window: win });
+  showMenu(items);
 });
 
 // Messages des pages (erreurs de capture…) recopiés dans la console pour le diagnostic
 app.on('web-contents-created', (_e, wc) => wc.on('console-message', (_ev, level, msg, line, src) => {
   if (level >= 2 || /capture|verre/i.test(msg)) console.log('[page]', msg, path.basename(src || ''), line);
 }));
+// Mode tournage : fond d'écran plein écran derrière tout (cache les icônes du bureau)
+function createStage() {
+  const b = screen.getPrimaryDisplay().bounds;
+  const st = new BrowserWindow({ ...b, frame: false, skipTaskbar: true, focusable: false, resizable: false, show: false, backgroundColor: '#000' });
+  let f = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper');
+  const img = nativeImage.createFromBuffer(fs.readFileSync(f)).toJPEG(92).toString('base64');
+  st.loadURL('data:text/html,' + encodeURIComponent(`<body style="margin:0;background:url(data:image/jpeg;base64,${img}) center/cover"></body>`));
+  st.once('ready-to-show', () => st.showInactive());
+}
+
 app.whenReady().then(() => {
+  if (REC && process.env.LT_STAGE) createStage();
   if (!gotLock) return;
   if (RESTORE) { nativeHidden = true; restoreTaskbar(); app.exit(0); return; }
   loadSettings();

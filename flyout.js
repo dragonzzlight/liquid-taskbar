@@ -14,7 +14,7 @@ window.bar.onPanel((name) => {
   panel.classList.remove('show');
   requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('show')));
   if (name === 'search') { current = 'start'; $('start').hidden = false; }
-  ({ start: openStart, search: openStart, quick: openQuick, calendar: openCalendar, tray: openTray, run: openRun, winx: openWinx })[name]();
+  ({ start: openStart, search: openStart, quick: openQuick, calendar: openCalendar, tray: openTray, run: openRun, winx: openWinx, ctx: () => {} })[name]();
 });
 window.bar.onPanelHide(() => {
   panel.classList.remove('show'); disarmPower();
@@ -238,6 +238,29 @@ $('calToday').onclick = () => { calRef = new Date(); renderCal(); };
 function openCalendar() { calRef = new Date(); tickClock(); renderCal(); }
 
 /* =====================================================================
+   MENU CLIC DROIT (barre, applis, musique, flèche)
+   ===================================================================== */
+window.bar.onCtxItems((items) => {
+  const m = $('ctxMenu'); m.innerHTML = '';
+  for (const it of items) {
+    if (it.sep) { m.append(document.createElement('hr')); continue; }
+    const b = document.createElement(it.head ? 'div' : 'button');
+    b.className = it.head ? 'ctx-head' : (it.danger ? 'danger' : '');
+    b.textContent = it.label;
+    if (it.checked) b.classList.add('checked');
+    if (!it.head) b.onclick = () => window.bar.ctxPick(it.idx);
+    m.append(b);
+  }
+  const first = m.querySelector('button'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 60);
+});
+$('ctxMenu').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const bs = [...$('ctxMenu').querySelectorAll('button')]; if (!bs.length) return;
+  const i = bs.indexOf(document.activeElement);
+  bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); e.preventDefault();
+});
+
+/* =====================================================================
    APPLIS EN ARRIÈRE-PLAN (la flèche « ^ »)
    ===================================================================== */
 function renderTray(list) {
@@ -249,7 +272,7 @@ function renderTray(list) {
     b.innerHTML = `<img src="${a.icon || GENERIC}" draggable="false"><span></span>`;
     b.querySelector('span').textContent = a.name;
     b.onclick = () => window.bar.sys('tray-open', a.exe);
-    b.oncontextmenu = (e) => { e.preventDefault(); window.bar.sys('tray-folder', a.exe); };
+    b.oncontextmenu = (e) => { e.preventDefault(); window.bar.sys('tray-menu', { exe: a.exe, pid: a.pid, name: a.name }); };
     g.append(b);
   }
 }

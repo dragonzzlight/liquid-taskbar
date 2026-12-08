@@ -81,7 +81,7 @@
     <section id="tray" class="view" hidden>
       <div class="sub-head"><b>En arrière-plan</b><span class="grow"></span><button class="ibtn" id="trayRefresh" title="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
       <div class="tray-grid" id="trayGrid"><div class="empty">Chargement…</div></div>
-      <div class="hint left" id="trayHint">Clic : ouvrir · clic droit : emplacement</div>
+      <div class="hint left" id="trayHint">Clic : ouvrir · clic droit : options</div>
     </section>
 
     <!-- ================= EXÉCUTER (Win+R) ================= -->
@@ -101,6 +101,11 @@
         <button class="chip" id="runBrowse">Parcourir…</button>
         <button class="chip primary" id="runOk">Ouvrir</button>
       </div>
+    </section>
+
+    <!-- ================= MENU CLIC DROIT ================= -->
+    <section id="ctx" class="view" hidden>
+      <div class="menu" id="ctxMenu"></div>
     </section>
 
     <!-- ================= MENU Win+X ================= -->

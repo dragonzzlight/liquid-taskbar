@@ -184,3 +184,14 @@ body.light .run-err, body[data-theme="clair"] .run-err { color: #c62828; }
 #winx .menu .sub { display: flex; flex-direction: column; gap: 1px; padding-left: 14px; animation: rise .25s cubic-bezier(.3,1.3,.5,1); }
 #winx .menu button.armed { background: #e5484d; color: #fff; }
 #winx .menu hr { border: none; height: 1px; margin: 4px 8px; background: rgba(127,127,127,.3); }
+
+/* Menu clic droit */
+#ctx .menu { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; margin: -8px -8px; scrollbar-width: none; }
+#ctx .menu button { text-align: left; padding: 7px 12px; flex: none; border-radius: 10px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background .12s, transform .12s; }
+#ctx .menu button:hover, #ctx .menu button:focus-visible { background: var(--hover); outline: none; }
+#ctx .menu button:active { transform: scale(.97); }
+#ctx .menu button.checked::before { content: '•'; margin-right: 7px; }
+#ctx .menu button.danger:hover, #ctx .menu button.danger:focus-visible { background: #e5484d; color: #fff; }
+#ctx .menu .ctx-head { padding: 6px 12px 4px; font-size: 12px; font-weight: 600; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+#ctx .menu hr { border: none; height: 1px; margin: 4px 8px; background: rgba(127,127,127,.3); flex: none; }

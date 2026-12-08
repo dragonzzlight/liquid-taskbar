@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('bar', {
   pickStartImage: () => ipcRenderer.invoke('pick-start-image'),
   loginItem: (v) => ipcRenderer.invoke('login-item', v),
   uninstall: () => ipcRenderer.send('uninstall'),
+  onCtxItems: (cb) => ipcRenderer.on('ctx-items', (_e, v) => cb(v)),
+  ctxPick: (i) => ipcRenderer.send('ctx-pick', i),
   menuBar: () => ipcRenderer.send('menu-bar'),
   menuApp: (d) => ipcRenderer.send('menu-app', d),
 });
