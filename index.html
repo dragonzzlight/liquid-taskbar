@@ -13,6 +13,14 @@
 
 <div id="bar">
   <div class="glass" id="strip"></div>
+  <div class="glass pill" id="left" hidden>
+    <div class="content">
+      <button class="weather" id="weather" data-tip="Météo · glisse la barre vers le haut pour le panneau">
+        <span class="w-ic" id="wIcon"></span>
+        <span class="w-txt"><b id="wTemp">--°</b><small id="wLabel">Météo</small></span>
+      </button>
+    </div>
+  </div>
   <div class="glass pill" id="main">
     <div class="content">
       <button class="item start" id="start" data-tip="Démarrer">
@@ -64,6 +72,7 @@
 
 <script src="glass.js"></script>
 <script src="logos.js"></script>
+<script src="weather-icons.js"></script>
 <script src="media.js"></script>
 <script src="renderer.js"></script>
 <script src="anim.js"></script>

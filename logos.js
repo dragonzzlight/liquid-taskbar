@@ -54,23 +54,49 @@
     'mat-lavande': ['#ffffff', '#d8ccff'], 'mat-sunset': ['#fff6b0', '#ffb347'],
   };
   // Applique les couleurs du thème sur un élément (et ses logos)
-  function applyColors(el, theme) {
-    const [a, b] = COLORS[theme] || COLORS.auto;
+  // Palettes au choix pour le logo (au lieu d'autres symboles : le même logo, d'autres couleurs)
+  const PALETTES = {
+    classique: { name: 'Classique', quad: ['#f25022', '#7fba00', '#00a4ef', '#ffb900'] },
+    arcenciel: { name: 'Arc-en-ciel', stops: ['#ff5f6d', '#ffc371', '#47e891', '#2fa8ff', '#a66bff'] },
+    bleu: { name: 'Bleu', ab: ['#7fd3ff', '#1a7cf0'] }, violet: { name: 'Violet', ab: ['#d9b8ff', '#7b3fe4'] },
+    rose: { name: 'Rose', ab: ['#ffc2dd', '#ff4f9a'] }, rouge: { name: 'Rouge', ab: ['#ff9a8b', '#e0262f'] },
+    orange: { name: 'Orange', ab: ['#ffd29a', '#ff7a1a'] }, jaune: { name: 'Jaune', ab: ['#fff6a8', '#f5b800'] },
+    vert: { name: 'Vert', ab: ['#b6f5a3', '#1fae4b'] }, turquoise: { name: 'Turquoise', ab: ['#a8fff2', '#0fb5b0'] },
+    blanc: { name: 'Blanc', ab: ['#ffffff', '#cfd8e6'] }, noir: { name: 'Noir', ab: ['#6b6f7a', '#111317'] },
+  };
+  // Une couleur perso (#rrggbb) → dégradé du clair au foncé
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const m = (c) => Math.round(f > 0 ? c + (255 - c) * f : c * (1 + f));
+    return '#' + [m(r), m(g), m(b)].map((c) => c.toString(16).padStart(2, '0')).join('');
+  }
+  // Applique les couleurs (thème ou palette choisie) sur un élément et ses logos
+  function applyColors(el, theme, color) {
+    let [a, b] = COLORS[theme] || COLORS.auto;
+    const p = PALETTES[color];
+    if (p && p.ab) [a, b] = p.ab;
+    else if (p && p.stops) [a, b] = [p.stops[0], p.stops[p.stops.length - 1]];
+    else if (/^#[0-9a-f]{6}$/i.test(color || '')) [a, b] = [shade(color, .45), shade(color, -.25)];
     el.style.setProperty('--logo-a', a); el.style.setProperty('--logo-b', b);
   }
 
   let uid = 0;
-  function svg(id, size = 24) {
+  function svg(id, size = 24, color) {
     const logo = LOGOS[id] || LOGOS.windows;
     const g = 'lg' + (uid++);
+    const p = PALETTES[color];
+    let body = logo.svg.replace(/url\(#G\)/g, `url(#${g})`);
+    // « Classique » : chaque carreau du logo Windows a sa couleur
+    if (p && p.quad && (id === 'windows')) { body = body.split(`url(#${g})`).reduce((acc, part, k) => acc + p.quad[(k - 1) % 4] + part); }
+    const stops = p && (p.stops || p.quad)
+      ? (p.stops || p.quad).map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')
+      : '<stop offset="0" style="stop-color:var(--logo-a)"/><stop offset="1" style="stop-color:var(--logo-b)"/>';
     return `<svg viewBox="0 0 24 24" width="${size}" height="${size}">
-      <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" style="stop-color:var(--logo-a)"/><stop offset="1" style="stop-color:var(--logo-b)"/>
-      </linearGradient></defs>${logo.svg.replace(/url\(#G\)/g, `url(#${g})`)}</svg>`;
+      <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs>${body}</svg>`;
   }
 
   // Choix effectif : « theme » = celui du thème actif
   function resolve(choice, theme) { return choice && choice !== 'theme' && LOGOS[choice] ? choice : (THEME_LOGO[theme] || 'windows'); }
 
-  window.StartLogos = { LOGOS, THEME_LOGO, COLORS, svg, resolve, applyColors };
+  window.StartLogos = { LOGOS, THEME_LOGO, COLORS, PALETTES, svg, resolve, applyColors };
 })();

@@ -1,7 +1,7 @@
 {
   "name": "liquid-taskbar",
-  "version": "1.0.4",
-  "description": "Barre des tâches Windows custom style Liquid Glass",
+  "version": "1.0.5",
+  "description": "Barre des tÃ¢ches Windows custom style Liquid Glass",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

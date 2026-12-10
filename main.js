@@ -15,6 +15,7 @@ let lastMedia = { active: false };
 let lastVolume = null;
 let flyoutWin = null;   // panneaux Liquid Glass : Démarrer, réglages rapides, calendrier
 const sys = require('./system');
+const extras = require('./extras');
 
 // Mêmes paramètres que la version de développement, même une fois installée
 app.setPath('userData', path.join(app.getPath('appData'), 'liquid-taskbar'));
@@ -43,6 +44,15 @@ const DEFAULTS = {
   reserveSpace: true,     // les fenêtres agrandies s'arrêtent au-dessus de la barre
   openAnim: true,         // animation d'ouverture des applis depuis leur icône
   frost: 25,              // verre dépoli : 0 = très transparent, 100 = très flouté
+  logoColor: 'theme',     // couleur du logo Démarrer : 'theme', une palette (bleu, classique…) ou '#rrggbb'
+  showWeather: true,      // météo à gauche de la barre
+  weatherLoc: null,       // { name, region, lat, lon }
+  weatherUnit: 'c',
+  dashSwipe: true,        // glisser vers le haut sur la barre ouvre le panneau
+  dashWeather: true, dashDnd: true, dashScores: true, dashStocks: true,
+  leagues: ['fra.1', 'uefa.champions'],
+  teams: [],              // équipes suivies (vide = tous les matchs des compétitions choisies)
+  stocks: ['^FCHI', 'AAPL', 'NVDA'],
 };
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 let settings = { ...DEFAULTS };
@@ -63,6 +73,7 @@ function updateSettings(patch) {
   if (before.playerDetached !== settings.playerDetached) settings.playerDetached ? createPlayer() : closePlayer();
   if (before.reserveSpace !== settings.reserveSpace || before.barStyle !== settings.barStyle) updateAppbar();
   if (before.customPanels !== settings.customPanels) applyShortcuts();
+  if (JSON.stringify(before.weatherLoc) !== JSON.stringify(settings.weatherLoc) || before.weatherUnit !== settings.weatherUnit) refreshWeather();
   broadcast('settings', settings);
 }
 
@@ -110,13 +121,17 @@ function readPins() {
   return files.map((f) => {
     const lnk = path.join(dir, f);
     let target = '', icon = '';
-    try { const d = shell.readShortcutLink(lnk); target = d.target || ''; icon = d.icon || ''; } catch {}
+    let aumid = null;
+    try { const d = shell.readShortcutLink(lnk); target = d.target || ''; icon = d.icon || ''; if (/^aumid:/.test(d.description || '')) aumid = d.description.slice(6); } catch {}
     icon = expandEnv(icon.replace(/,-?\d+$/, ''));
     if (icon && !fs.existsSync(icon)) icon = '';
     if (!target && /\.exe$/i.test(icon)) target = icon; // ex. Explorateur de fichiers
     // Appli web Chrome dont l'icône a disparu : on prend celle de Chrome
     if (!icon && /chrome_proxy\.exe$/i.test(target)) icon = target.replace(/chrome_proxy\.exe$/i, 'chrome.exe');
-    return { name: f.replace(/\.lnk$/i, ''), lnk, target, icon, mtime: fs.statSync(lnk).mtimeMs };
+    // appli du Store épinglée : on reprend son icône depuis la liste du menu Démarrer
+    let iconObj = null;
+    if (aumid) { const a = (sys.cachedApps() || []).find((x) => x.aumid === aumid); iconObj = a && a.icons && a.icons[0] || null; target = 'shell:AppsFolder\\' + aumid; }
+    return { name: f.replace(/\.lnk$/i, ''), lnk, target, icon, iconObj, aumid, mtime: fs.statSync(lnk).mtimeMs };
   }).sort((a, b) => a.mtime - b.mtime);
 }
 
@@ -427,7 +442,7 @@ function applyShortcuts() {
 }
 
 /* ---------------- Panneaux Liquid Glass ---------------- */
-const PANELS = { tray: [340, 340], run: [460, 260], winx: [300, 610], start: [660, 720], search: [660, 720], quick: [400, 560], calendar: [380, 540] };
+const PANELS = { dash: [380, 640], tray: [340, 340], run: [460, 260], winx: [300, 610], start: [660, 720], search: [660, 720], quick: [400, 560], calendar: [380, 540] };
 let flyoutPanel = null, flyoutHiddenAt = 0;
 function createFlyout() {
   flyoutWin = new BrowserWindow({
@@ -456,7 +471,7 @@ function toggleFlyout(panel) {
   const [W, H] = PANELS[panel];
   const d = display.bounds, gap = 8, barTop = d.y + d.height - 66;
   let x = panel === 'start' || panel === 'search' ? Math.round(d.x + (d.width - W) / 2) : d.x + d.width - W - 6;
-  if (panel === 'run') x = d.x + 10;                                                   // comme Windows : en bas à gauche
+  if (panel === 'run' || panel === 'dash') x = d.x + 10;                                                   // comme Windows : en bas à gauche
   if (panel === 'winx') x = Math.round(Math.max(d.x + 6, Math.min((startX ?? d.x + d.width / 2) - 24, d.x + d.width - W - 6)));
   if (panel === 'tray' && trayX != null) x = Math.round(Math.max(d.x + 6, Math.min(trayX - W / 2, d.x + d.width - W - 6)));
   flyoutWin.setBounds({ x, y: barTop - H - gap + 16, width: W, height: H });
@@ -464,6 +479,40 @@ function toggleFlyout(panel) {
   flyoutWin.show(); flyoutWin.focus();
   ensureExcluded(flyoutWin);
 }
+
+/* ---------------- Météo, panneau à glisser, épingles ---------------- */
+let lastWeather = null, weatherTimer = null;
+async function refreshWeather() {
+  clearTimeout(weatherTimer); weatherTimer = setTimeout(refreshWeather, 15 * 60000);
+  if (!settings.weatherLoc) { lastWeather = null; broadcast('weather', null); return; }
+  try { lastWeather = await extras.weather(settings.weatherLoc, settings.weatherUnit); broadcast('weather', lastWeather); }
+  catch (e) { console.error('météo', e.message); }
+}
+let pinsTimer = null;
+function pinsChanged() { clearTimeout(pinsTimer); pinsTimer = setTimeout(() => broadcast('pins', readPins()), 150); }
+function watchPins() { try { fs.watch(extras.PIN_DIR(), () => pinsChanged()); } catch {} }
+ipcMain.handle('extras', async (_e, cmd, arg) => {
+  switch (cmd) {
+    case 'weather': return lastWeather;
+    case 'weather-refresh': await refreshWeather(); return lastWeather;
+    case 'geocode': return extras.geocode(arg).catch(() => []);
+    case 'leagues': return Object.entries(extras.LEAGUES).map(([id, [, name]]) => ({ id, name }));
+    case 'scores': return extras.scores(settings.leagues, settings.teams).catch(() => []);
+    case 'stocks': return extras.stocks(settings.stocks).catch(() => []);
+    case 'dnd-get': return extras.dndGet();
+    case 'dnd-set': return extras.dndSet(!!arg);
+    case 'pins': return readPins();
+    case 'pin': { const ok = extras.pin(arg); pinsChanged(); return ok; }
+    case 'unpin': { const ok = extras.unpin(arg); pinsChanged(); return ok; }
+    case 'app-menu': return showMenu([
+      { label: arg.name, enabled: false }, { type: 'separator' },
+      { label: 'Ouvrir', click: () => sys.launchApp(shell, arg) },
+      readPins().some((p) => p.name.toLowerCase() === arg.name.toLowerCase())
+        ? { label: 'Désépingler de la barre', click: () => { const p = readPins().find((x) => x.name.toLowerCase() === arg.name.toLowerCase()); extras.unpin(p.lnk); pinsChanged(); } }
+        : { label: 'Épingler à la barre', click: () => { extras.pin({ name: arg.name, lnk: arg.launch, aumid: arg.aumid }); pinsChanged(); } },
+    ]);
+  }
+});
 
 /* ---------------- Menus clic droit en verre ----------------
    Les menus natifs de Windows s'affichent mal sur une fenêtre qui ne prend jamais le focus (la barre) :
@@ -540,7 +589,7 @@ function poll() {
 /* =====================================================================
    IPC
    ===================================================================== */
-ipcMain.handle('init', () => ({ pins: readPins(), display: display.bounds, settings, media: lastMedia, version: app.getVersion() }));
+ipcMain.handle('init', () => ({ weather: lastWeather, pins: readPins(), display: display.bounds, settings, media: lastMedia, version: app.getVersion() }));
 ipcMain.handle('icon', (_e, p) => getIcon(p));
 // Fond d'écran actuel (verre de secours si la capture n'est pas disponible)
 let wallCache = null;
@@ -726,9 +775,11 @@ ipcMain.on('menu-bar', () => {
   ]);
 });
 
-ipcMain.on('menu-app', (_e, { name, launch, hwnds }) => {
+ipcMain.on('menu-app', (_e, { name, launch, hwnds, pinned, exe }) => {
   const items = [{ label: name, enabled: false }, { type: 'separator' }];
   if (launch) items.push({ label: 'Ouvrir une nouvelle fenêtre', click: () => shell.openPath(launch) });
+  if (pinned) items.push({ label: 'Désépingler de la barre', click: () => { extras.unpin(pinned); pinsChanged(); } });
+  else if (exe) items.push({ label: 'Épingler à la barre', click: () => { extras.pin({ name: name.replace(/\s+\(\d+ fenêtres\)$/, '').split(' - ').pop(), exe }); pinsChanged(); } });
   if (hwnds.length) items.push({
     label: hwnds.length > 1 ? 'Fermer toutes les fenêtres' : 'Fermer la fenêtre',
     click: () => hwnds.forEach((h) => w32.closeWindow(h)),
@@ -767,7 +818,8 @@ app.whenReady().then(() => {
   setInterval(() => w32.refreshWinShortcuts(), 60000);
   setTimeout(refreshTray, 3000);
   setInterval(refreshTray, 30000);
-  sys.listApps(shell); // préchargement de la liste des applis (prend quelques secondes)
+  sys.listApps(shell).then(() => pinsChanged()); // préchargement (+ icônes des applis du Store épinglées)
+  refreshWeather(); watchPins();
   if (process.env.LT_OPEN_SETTINGS) openSettings();
   if (process.env.LT_TEST_DRAG) setTimeout(() => { // test : glisser le widget musique hors de la barre
     const d = display.bounds; let i = 0;

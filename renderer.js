@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 new LiquidGlass.Glass($('main'));
 new LiquidGlass.Glass($('tray'));
 new LiquidGlass.Glass($('strip')); // bande pleine largeur (style « étendu »)
+new LiquidGlass.Glass($('left'));  // météo
 
 let settings = {};
 let media = { active: false };
@@ -15,12 +16,14 @@ function layout() {
   const gap = 12, w = main.offsetWidth, trayLeft = tray.offsetLeft;
   const centeredLeft = (innerWidth - w) / 2;
   const shift = Math.max(0, centeredLeft + w + gap - trayLeft);
-  const left = Math.max(10, centeredLeft - shift);
+  const lp = $('left'), minLeft = lp.hidden ? 10 : lp.offsetLeft + lp.offsetWidth + gap;
+  const left = Math.max(minLeft, centeredLeft - shift);
   main.style.transform = `translateX(${left - centeredLeft}px)`;
-  main.style.maxWidth = (trayLeft - gap - 10) + 'px';
+  main.style.maxWidth = (trayLeft - gap - minLeft) + 'px';
 }
 new ResizeObserver(layout).observe($('main'));
 new ResizeObserver(layout).observe($('tray'));
+new ResizeObserver(layout).observe($('left'));
 addEventListener('resize', layout);
 
 /* =====================================================================
@@ -55,7 +58,8 @@ function makeItem(key, iconPath, name) {
   b.addEventListener('auxclick', (e) => { if (e.button === 1) { const l = launchTarget(key); if (l) window.bar.launch(l, originOf(b)); } });
   b.addEventListener('contextmenu', (e) => {
     e.preventDefault(); e.stopPropagation();
-    window.bar.menuApp({ name: tipFor(key), launch: launchTarget(key), hwnds: (groups.get(key) || []).map((w) => w.hwnd) });
+    const ws = groups.get(key) || [], p = pinFor(key);
+    window.bar.menuApp({ name: p ? p.name : tipFor(key), launch: launchTarget(key), hwnds: ws.map((w) => w.hwnd), pinned: p ? p.lnk : null, exe: ws[0] && ws[0].path && !key.startsWith('hwnd:') ? ws[0].path : null });
   });
   return b;
 }
@@ -105,7 +109,7 @@ function render() {
     let el = els.get(k);
     if (!el) {
       const p = pinFor(k); const w = (groups.get(k) || [])[0];
-      el = makeItem(k, p ? [p.icon, p.target, p.lnk] : (w && w.path), p ? p.name : exeName(w ? w.path : ''));
+      el = makeItem(k, p ? [p.iconObj, p.icon, p.target, p.lnk].filter(Boolean) : (w && w.path), p ? p.name : exeName(w ? w.path : ''));
       els.set(k, el);
     }
     if (apps.children[i] !== el) apps.insertBefore(el, apps.children[i] || null);
@@ -253,25 +257,76 @@ function applySettings(s) {
   $('search').hidden = !s.showSearch;
   // Logo Démarrer : selon le thème, un logo choisi, ou ton image perso
   const logoId = StartLogos.resolve(s.startLogo, s.theme);
-  StartLogos.applyColors(document.body, s.theme);
-  if ($('startLogo').dataset.id !== logoId + (s.iconSize || 28)) {
-    $('startLogo').innerHTML = StartLogos.svg(logoId, (s.iconSize || 28) - 2);
-    $('startLogo').dataset.id = logoId + (s.iconSize || 28);
+  StartLogos.applyColors(document.body, s.theme, s.logoColor);
+  const logoKey = logoId + (s.iconSize || 28) + (s.logoColor || '');
+  if ($('startLogo').dataset.id !== logoKey) {
+    $('startLogo').innerHTML = StartLogos.svg(logoId, (s.iconSize || 28) - 2, s.logoColor);
+    $('startLogo').dataset.id = logoKey;
   }
   const img = $('startImg');
   if (s.startImage) {
     img.src = 'file:///' + s.startImage.replace(/\\/g, '/') + '?t=' + Date.now();
     img.hidden = false; $('startLogo').style.display = 'none';
   } else { img.hidden = true; img.removeAttribute('src'); $('startLogo').style.display = ''; }
+  $('left').hidden = !s.showWeather; layout();
   renderMedia();
 }
 window.bar.onSettings(applySettings);
 
 (async () => {
   const init = await window.bar.init();
-  pins = init.pins.map((p) => ({ ...p, name: p.name.trim() || exeName(p.target) || 'Application', key: p.target ? exeKey(p.target) : p.lnk }));
+  setPins(init.pins);
+  renderWeather(init.weather);
   media = init.media;
   applySettings(init.settings);
   render();
   await LiquidGlass.start(init.display);
 })();
+
+/* =====================================================================
+   ÉPINGLES (mises à jour quand on épingle / désépingle)
+   ===================================================================== */
+function setPins(list) {
+  pins = list.map((p) => ({ ...p, name: p.name.trim() || exeName(p.target) || 'Application',
+    key: p.aumid ? 'aumid:' + p.aumid : p.target ? exeKey(p.target) : p.lnk }));
+}
+window.bar.onPins((list) => {
+  setPins(list);
+  for (const el of els.values()) el.remove();
+  els.clear(); render();
+});
+
+/* =====================================================================
+   MÉTÉO + PANNEAU À GLISSER
+   ===================================================================== */
+function renderWeather(w) {
+  if (!w) { $('wIcon').innerHTML = WeatherIcons.svg('sun-cloud', 26); $('wTemp').textContent = 'Météo'; $('wLabel').textContent = 'Choisis ta ville'; return; }
+  $('wIcon').innerHTML = WeatherIcons.svg(w.icon, 26);
+  $('wTemp').textContent = w.temp + '°';
+  $('wLabel').textContent = w.label;
+  $('weather').dataset.tip = `${w.city} · ${w.label} · ressenti ${w.feels}°`;
+}
+window.bar.onWeather(renderWeather);
+$('weather').onclick = () => window.bar.flyout('dash');
+
+// Glisser vers le haut n'importe où sur la barre (hors boutons) → ouvre le panneau, comme sur un téléphone
+let swipe = null;
+document.addEventListener('pointerdown', (e) => {
+  if (!settings.dashSwipe || e.button !== 0) return;
+  if (e.target.closest('#apps .item, .media-widget, #start, #search, .tray-btn, #desktop')) return;
+  swipe = { y: e.screenY, x: e.screenX, done: false };
+  window.bar.barHold(true);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!swipe || swipe.done) return;
+  const dy = e.screenY - swipe.y;
+  if (dy < 0) { document.body.classList.add('swiping'); document.body.style.setProperty('--swipe', Math.max(dy / 3, -14) + 'px'); }
+  if (dy < -30 && Math.abs(e.screenX - swipe.x) < 120) {
+    swipe.done = true; window.bar.flyout('dash'); justDragged = Date.now();
+  }
+});
+document.addEventListener('pointerup', () => {
+  if (!swipe) return;
+  swipe = null; document.body.classList.remove('swiping'); document.body.style.removeProperty('--swipe');
+  window.bar.barHold(false);
+});

@@ -14,7 +14,7 @@ window.bar.onPanel((name) => {
   panel.classList.remove('show');
   requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('show')));
   if (name === 'search') { current = 'start'; $('start').hidden = false; }
-  ({ start: openStart, search: openStart, quick: openQuick, calendar: openCalendar, tray: openTray, run: openRun, winx: openWinx, ctx: () => {} })[name]();
+  ({ start: openStart, search: openStart, quick: openQuick, calendar: openCalendar, tray: openTray, run: openRun, winx: openWinx, ctx: () => {}, dash: openDash })[name]();
 });
 window.bar.onPanelHide(() => {
   panel.classList.remove('show'); disarmPower();
@@ -67,6 +67,7 @@ function renderApps() {
     b.title = a.name;
     b._app = a;
     b.onclick = () => launch(a, b);
+    b.oncontextmenu = (e) => { e.preventDefault(); window.bar.extras('app-menu', a); };
     box.append(b); io.observe(b);
   });
 }
@@ -355,3 +356,72 @@ window.bar.onSettings(applyTheme);
   applyTheme(init.settings);
   await LiquidGlass.start(init.display);
 })();
+
+/* =====================================================================
+   PANNEAU À GLISSER : météo, ne pas déranger, matchs, bourse
+   ===================================================================== */
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+function dashWeather(w, s) {
+  const el = $('dWeather'); el.hidden = !s.dashWeather;
+  if (!w) { el.innerHTML = `<div class="dw-empty">${WeatherIcons.svg('sun-cloud', 44)}<div><b>Météo</b><small>Choisis ta ville dans les paramètres</small></div></div>`; el.onclick = () => window.bar.openSettings(); return; }
+  el.onclick = () => window.bar.sys('open', 'https://www.msn.com/fr-fr/meteo/previsions/in-' + encodeURIComponent(w.city));
+  el.innerHTML = `
+    <div class="dw-top">${WeatherIcons.svg(w.icon, 58)}
+      <div class="dw-main"><div class="dw-temp">${w.temp}<span>${esc(w.unit)}</span></div><div class="dw-label">${esc(w.label)}</div></div>
+      <div class="dw-side"><b>${esc(w.city)}</b><small>↑ ${w.max}° · ↓ ${w.min}°</small><small>Ressenti ${w.feels}° · ${w.wind} km/h</small></div></div>
+    <div class="dw-hours">${w.hours.map((h) => `<div><small>${h.t}</small>${WeatherIcons.svg(h.icon, 24)}<b>${h.temp}°</b></div>`).join('')}</div>
+    <div class="dw-days">${w.days.slice(1, 5).map((d) => `<div><small>${JOURS[new Date(d.d).getDay()]}</small>${WeatherIcons.svg(d.icon, 20)}<span>${d.max}° <i>${d.min}°</i></span></div>`).join('')}</div>`;
+}
+async function dashDnd(s) {
+  const t = $('dDnd'); t.hidden = !s.dashDnd;
+  const on = await window.bar.extras('dnd-get');
+  t.classList.toggle('on', on); $('dDndState').textContent = on ? 'Activé · aucune notification' : 'Désactivé';
+}
+$('dDnd').onclick = async () => {
+  const t = $('dDnd'); const on = await window.bar.extras('dnd-set', !t.classList.contains('on'));
+  t.classList.toggle('on', on); $('dDndState').textContent = on ? 'Activé · aucune notification' : 'Désactivé';
+};
+$('dSettings').onclick = () => { window.bar.flyoutHide(); window.bar.openSettings(); };
+
+function matchRow(m) {
+  const live = m.state === 'in';
+  const sc = (t) => m.state === 'pre' ? '' : `<b class="sc">${esc(t.score)}</b>`;
+  const when = m.state === 'pre' ? new Date(m.date).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : m.detail;
+  const logo = (t) => t.logo ? `<img src="${esc(t.logo)}" alt="">` : '<i class="nologo"></i>';
+  return `<div class="match ${live ? 'live' : ''}">
+    <small class="lg">${esc(m.league)}</small>
+    <div class="teams"><span class="tm">${logo(m.home)}<span>${esc(m.home.name)}</span></span>${sc(m.home)}
+      <span class="vs">${m.state === 'pre' ? 'vs' : '–'}</span>${sc(m.away)}<span class="tm r"><span>${esc(m.away.name)}</span>${logo(m.away)}</span></div>
+    <small class="st">${live ? '<i class="dot"></i>EN DIRECT · ' : ''}${esc(when)}</small></div>`;
+}
+async function dashScores(s) {
+  const card = $('dScoresCard'); card.hidden = !s.dashScores || !(s.leagues || []).length;
+  if (card.hidden) return;
+  $('dScores').innerHTML = '<div class="empty">Chargement…</div>';
+  const list = await window.bar.extras('scores');
+  $('dScoresInfo').textContent = (s.teams || []).length ? (s.teams || []).join(', ') : 'toutes les équipes';
+  $('dScores').innerHTML = list.length ? list.map(matchRow).join('') : '<div class="empty">Pas de match en ce moment</div>';
+}
+function spark(v, up) {
+  if (!v || v.length < 2) return '';
+  const min = Math.min(...v), max = Math.max(...v), W = 70, H = 22;
+  const pts = v.map((x, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - (max === min ? H / 2 : (x - min) / (max - min) * H)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><polyline points="${pts}" fill="none" stroke="${up ? '#2fbf71' : '#ef4b4b'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+async function dashStocks(s) {
+  const card = $('dStocksCard'); card.hidden = !s.dashStocks || !(s.stocks || []).length;
+  if (card.hidden) return;
+  $('dStocks').innerHTML = '<div class="empty">Chargement…</div>';
+  const list = await window.bar.extras('stocks');
+  $('dStocks').innerHTML = list.map((q) => q.error
+    ? `<div class="stock"><div class="sn"><b>${esc(q.sym)}</b><small>introuvable</small></div></div>`
+    : `<div class="stock"><div class="sn"><b>${esc(q.name)}</b><small>${esc(q.sym)}</small></div>${spark(q.spark, q.change >= 0)}
+        <div class="sp"><b>${q.price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${esc(q.currency === 'EUR' ? '€' : q.currency === 'USD' ? '$' : q.currency || '')}</b>
+        <small class="${q.change >= 0 ? 'up' : 'down'}">${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)} %</small></div></div>`).join('');
+}
+async function openDash() {
+  const { settings: s } = await window.bar.init();
+  dashWeather(await window.bar.extras('weather'), s);
+  dashDnd(s); dashScores(s); dashStocks(s);
+}

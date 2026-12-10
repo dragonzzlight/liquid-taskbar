@@ -185,4 +185,5 @@ function runCommand(text, admin = false) {
   });
 }
 
-module.exports = { runCommand, trayApps, openTrayApp, wifiStatus, wifiNetworks, wifiConnect, wifiDisconnect, getBrightness, setBrightness, listApps, launchApp, power, userName };
+const cachedApps = () => appsCache;
+module.exports = { cachedApps, runCommand, trayApps, openTrayApp, wifiStatus, wifiNetworks, wifiConnect, wifiDisconnect, getBrightness, setBrightness, listApps, launchApp, power, userName };

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file: https://a.espncdn.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Panneau — Liquid Taskbar</title>
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="flyout.css">
@@ -103,6 +103,18 @@
       </div>
     </section>
 
+    <!-- ================= PANNEAU À GLISSER (météo, ne pas déranger, matchs, bourse) ================= -->
+    <section id="dash" class="view" hidden>
+      <div class="dash-grip"></div>
+      <div class="dash-card dash-weather" id="dWeather"></div>
+      <div class="dash-tiles" id="dTiles">
+        <button class="dash-tile" id="dDnd"><span class="dt-ic"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></span><span class="dt-txt"><b>Ne pas déranger</b><small id="dDndState">…</small></span></button>
+        <button class="dash-tile" id="dSettings"><span class="dt-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span class="dt-txt"><b>Personnaliser</b><small>Choisir ce qui s'affiche</small></span></button>
+      </div>
+      <div class="dash-card" id="dScoresCard"><div class="dash-h"><b>Matchs suivis</b><span class="grow"></span><small id="dScoresInfo"></small></div><div id="dScores" class="dash-list"></div></div>
+      <div class="dash-card" id="dStocksCard"><div class="dash-h"><b>Bourse</b><span class="grow"></span><small>du jour</small></div><div id="dStocks" class="dash-list"></div></div>
+    </section>
+
     <!-- ================= MENU CLIC DROIT ================= -->
     <section id="ctx" class="view" hidden>
       <div class="menu" id="ctxMenu"></div>
@@ -161,6 +173,7 @@
 </div>
 <script src="glass.js"></script>
 <script src="logos.js"></script>
+<script src="weather-icons.js"></script>
 <script src="flyout.js"></script>
 </body>
 </html>

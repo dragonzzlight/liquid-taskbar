@@ -13,6 +13,18 @@ body { --icon: 28px; }
 #main { margin: 0 auto; flex: none; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
 #main > .content { overflow: hidden; }
 #tray { position: absolute; right: 10px; }
+#left { position: absolute; left: 10px; }
+body.extended #left { left: 6px; }
+.weather { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 8px; border-radius: 14px; color: inherit; transition: background .15s, transform .15s; }
+.weather:hover { background: var(--hover, rgba(127,127,127,.15)); }
+.weather:active { transform: scale(.96); }
+.weather .w-ic { display: grid; place-items: center; }
+.weather .w-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.weather .w-txt b { font-size: 14px; font-weight: 600; }
+.weather .w-txt small { font-size: 11px; opacity: .75; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* glisser vers le haut : la barre se soulève un peu */
+body.swiping #bar { transform: translateY(var(--swipe, 0px)); transition: none; }
+#bar { transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
 
 /* ---------------- Éléments ---------------- */
 .item { position: relative; width: calc(var(--icon) + 16px); height: 44px; border-radius: 15px; display: grid; place-items: center;
